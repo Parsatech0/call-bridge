@@ -27,16 +27,43 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      - name: Build for iOS Simulator (unsigned)
+      # Unsigned IPA (no Apple Developer account needed to *build*).
+      # To install on a real iPhone it must be re-signed with a development
+      # certificate/profile using Sideloadly / AltStore / Xcode, or use a
+      # paid Apple Developer account for TestFlight.
+      - name: Archive for iOS device (unsigned)
         working-directory: ios
         run: |
           set -o pipefail
           xcodebuild \
             -project CallBridgeReceiver.xcodeproj \
             -scheme CallBridgeReceiver \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/CallBridgeReceiver.xcarchive" \
+            -derivedDataPath "$PWD/build/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            archive
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          APP="build/CallBridgeReceiver.xcarchive/Products/Applications/CallBridgeReceiver.app"
+          test -d "$APP"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../callbridge-receiver-unsigned.ipa Payload)
+          ls -lh build/callbridge-receiver-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: callbridge-receiver-unsigned-ipa
+          path: ios/build/callbridge-receiver-unsigned.ipa
+          if-no-files-found: error
