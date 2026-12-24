@@ -9,6 +9,37 @@
 
 > **خلاصهٔ صادقانه:** iOS به هیچ اپی اجازه نمی‌دهد تماس سیم‌کارتی را مستقیماً بگیرد. این مخزن «دموی کامل با صدای WebRTC» + «نیمهٔ زنگ زدنِ مسیر واقعی با SIP» را پیاده کرده است. مسیر **صدای تماس‌گیرندهٔ واقعی PSTN ↔ آیفون** به یک Media Gateway بین SIP و WebRTC نیاز دارد که در این مخزن نیست؛ جزئیات و گزینه‌ها در [`sip/README.md`](sip/README.md).
 
+## خروجی‌های آماده: APK اندروید و IPA آیفون
+
+هر دو خروجی به‌صورت خودکار توسط GitHub Actions ساخته می‌شوند و در بخش [**Releases**](https://github.com/Parsatech0/call-bridge/releases/latest) قابل دانلود هستند:
+
+| فایل | اپ | توضیح |
+| --- | --- | --- |
+| `CallBridge-line-debug.apk` | اندروید (گوشی خط‌دار) | APK دیباگ و **امضاشده با کلید دیباگ**؛ روی گوشی اندروید ۱۰ (API 29) یا بالاتر با اجازهٔ «نصب از منابع ناشناس» نصب می‌شود. |
+| `CallBridge-receiver-unsigned.ipa` | آیفون (گیرنده) | IPA **بدون امضا** (ساخت Release برای دستگاه واقعی iOS). |
+
+> **مهم دربارهٔ IPA:** اپل اجازهٔ نصب اپ بدون امضای معتبر را روی آیفون نمی‌دهد؛ این IPA به‌تنهایی و بدون مرحلهٔ امضا نصب نمی‌شود. باید آن را با Apple ID یا گواهی توسعهٔ خودتان **re-sign** کنید:
+>
+> - **Sideloadly** (روی ویندوز/مک) یا **AltStore / SideStore**: فایل IPA را بدهید و با Apple ID خودتان (حتی حساب رایگان) امضا و نصب کنید؛ با حساب رایگان هر ۷ روز باید تمدید شود.
+> - **Xcode**: پوشهٔ `ios/` را با `xcodegen generate` باز کنید، در Signing & Capabilities تیم خود را انتخاب کنید و روی آیفون Run بزنید.
+> - با حساب **Apple Developer پولی** می‌توانید اپ را با TestFlight یا ادهاک توزیع کنید.
+>
+> CI مخزن به گواهی/پروفایل امضای شما دسترسی ندارد، بنابراین فقط IPA بدون امضا می‌سازد. اگر بخواهید، می‌توانید مراحل امضا را با Secretهای خودتان در Actions اضافه کنید.
+>
+> artifactهای خام هر بیلد هم در تب **Actions** همان workflow (بخش Artifacts) در دسترس‌اند.
+
+برای ساخت دستی IPA بدون امضا (روی macOS):
+
+```bash
+cd ios && xcodegen generate
+xcodebuild -project CallBridgeReceiver.xcodeproj -scheme CallBridgeReceiver \
+  -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+  -archivePath "$PWD/build/CallBridgeReceiver.xcarchive" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGN_REQUIRED=NO archive
+mkdir -p build/ipa/Payload && cp -R build/CallBridgeReceiver.xcarchive/Products/Applications/CallBridgeReceiver.app build/ipa/Payload/
+(cd build/ipa && zip -qry ../CallBridge-receiver-unsigned.ipa Payload)
+```
+
 ---
 
 ## چه چیزی در این مخزن است؟
@@ -37,7 +68,7 @@ call-bridge/
 │       └── SignalingClient.swift     WebSocket با URLSessionWebSocketTask
 ├── docs/protocol.md         مشخصات کامل پروتکل (پیام‌ها، خطاها، هوک HTTP)
 ├── sip/README.md            فورواردینگ اپراتور، کدهای MMI، هوک SIP، Media Gateway
-└── .github/workflows/       CI: تست سرور، ساخت APK، ساخت پروژهٔ iOS برای شبیه‌ساز
+└── .github/workflows/       CI: تست سرور، ساخت APK، ساخت IPA بدون امضا، انتشار در Releases
 ```
 
 ## معماری
@@ -182,7 +213,7 @@ open CallBridgeReceiver.xcodeproj
 - **NAT/TURN:** پیش‌فرض فقط STUN است. بین دو شبکهٔ NAT سخت‌گیرانه (مثلاً دادهٔ موبایل) ممکن است صدا برقرار نشود؛ `ICE_SERVERS` را با TURN تنظیم کنید.
 - **کد جفت‌سازی ۶ رقمی:** محدودیت نرخ تلاش روی `pair.join` وجود ندارد؛ برای استقرار عمومی محدودیت نرخ در Reverse Proxy یا کد سرور اضافه کنید.
 - **Android 10+:** `minSdk` 29 است. قابلیت رد خودکار تماس به نقش Call Screening اندروید 10+ نیاز دارد و رفتار آن روی برخی گوشی‌های OEM متفاوت است.
-- **تست‌شده:** ۱۱ تست سرور به‌صورت محلی اجرا و پاس شده‌اند. اپ‌های اندروید و iOS از طریق CI (ساخت APK دیباگ و ساخت پروژهٔ iOS برای شبیه‌ساز) بررسی می‌شوند؛ ولی تست روی دستگاه واقعی و صدای end-to-end در این مخزن به‌صورت خودکار انجام نمی‌شود. اگر مشکلی در ساخت/اجرا دیدید Issue باز کنید.
+- **تست‌شده:** ۱۱ تست سرور به‌صورت محلی و در CI اجرا و پاس شده‌اند؛ APK دیباگ اندروید در CI (و به‌صورت محلی) ساخته شده و IPA بدون امضای iOS هم در CI روی macOS ساخته شده و در Releases پیوست شده است. با این حال تست روی دستگاه واقعی و صدای end-to-end به‌صورت خودکار انجام نمی‌شود؛ اگر مشکلی در ساخت/اجرا دیدید Issue باز کنید.
 
 ## امنیت و استقرار
 
@@ -198,7 +229,8 @@ open CallBridgeReceiver.xcodeproj
 | --- | --- |
 | `.github/workflows/server.yml` | روی Node 22: `npm ci` و `npm test` در `server/` |
 | `.github/workflows/android.yml` | روی Ubuntu با JDK 17 و Gradle 8.11.1: `gradle -p android assembleDebug` و آپلود APK به‌عنوان artifact |
-| `.github/workflows/ios.yml` | روی macOS: نصب XcodeGen، `xcodegen generate` و `xcodebuild` برای شبیه‌ساز بدون امضا |
+| `.github/workflows/ios.yml` | روی macOS: نصب XcodeGen، `xcodegen generate`، آرشیو بدون امضا برای دستگاه واقعی iOS و آپلود artifact با نام `callbridge-receiver-unsigned-ipa` |
+| `.github/workflows/release.yml` | با پوش تگ `v*` (یا اجرای دستی): ساخت APK و IPA بدون امضا و پیوست هر دو به GitHub Release |
 
 پروتکل را در [`docs/protocol.md`](docs/protocol.md) ببینید. مشارکت‌ها و Issueها خوش‌آمدند.
 
