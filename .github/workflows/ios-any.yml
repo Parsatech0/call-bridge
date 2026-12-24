@@ -1,0 +1,70 @@
+name: iOS (manual unsigned IPA)
+
+# Manual helper: builds the unsigned IPA on a chosen macOS runner label.
+# Used when the default macos-15 pool is busy and we want to try another pool.
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS runner label"
+        required: true
+        default: "macos-15-intel"
+      label:
+        description: "Suffix for the artifact name"
+        required: true
+        default: "intel"
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Archive for iOS device (unsigned)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project CallBridgeReceiver.xcodeproj \
+            -scheme CallBridgeReceiver \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/CallBridgeReceiver.xcarchive" \
+            -derivedDataPath "$PWD/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            archive
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          APP="build/CallBridgeReceiver.xcarchive/Products/Applications/CallBridgeReceiver.app"
+          test -d "$APP"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../CallBridge-receiver-unsigned.ipa Payload)
+          mkdir -p ../dist
+          cp build/CallBridge-receiver-unsigned.ipa ../dist/CallBridge-receiver-unsigned.ipa
+          ls -lh ../dist/CallBridge-receiver-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallBridge-receiver-unsigned-ipa-${{ inputs.label }}
+          path: dist/CallBridge-receiver-unsigned.ipa
+          if-no-files-found: error
