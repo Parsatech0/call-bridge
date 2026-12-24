@@ -46,7 +46,6 @@ final class WebRTCClient: NSObject, RTCPeerConnectionDelegate {
         }
         pc = connection
 
-        let source = factory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil))
         let track = factory.audioTrack(withTrackId: "audio0")
         track.isEnabled = !muted
         audioTrack = track

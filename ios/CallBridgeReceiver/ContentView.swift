@@ -123,7 +123,6 @@ struct ContentView: View {
                     .textContentType(.oneTimeCode)
                     .multilineTextAlignment(.center)
                     .font(.system(size: 30, weight: .bold, design: .monospaced))
-                    .tracking(8)
                     .foregroundColor(cbPrimary)
                     .environment(\.layoutDirection, .leftToRight)
                     .modifier(FieldBox())
