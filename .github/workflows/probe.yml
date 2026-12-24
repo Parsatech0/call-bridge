@@ -1,0 +1,20 @@
+name: Runner Probe
+
+# Temporary diagnostic workflow: checks which macOS runner labels are
+# available to this repository right now. Safe to delete.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14, macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Report runner info
+        run: |
+          uname -a
+          sw_vers
+          xcodebuild -version
