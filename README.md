@@ -15,8 +15,8 @@
 
 | فایل | اپ | توضیح |
 | --- | --- | --- |
-| `CallBridge-line-debug.apk` | اندروید (گوشی خط‌دار) | APK دیباگ و **امضاشده با کلید دیباگ**؛ روی گوشی اندروید ۱۰ (API 29) یا بالاتر با اجازهٔ «نصب از منابع ناشناس» نصب می‌شود. |
-| `CallBridge-receiver-unsigned.ipa` | آیفون (گیرنده) | IPA **بدون امضا** (ساخت Release برای دستگاه واقعی iOS). |
+| `CallBridge-line-debug.apk` | اندروید (گوشی خط‌دار) | APK دیباگ و **امضاشده با کلید دیباگ**؛ روی گوشی اندروید ۱۰ (API 29) یا بالاتر با اجازهٔ «نصب از منابع ناشناس» نصب می‌شود. [دانلود مستقیم](https://github.com/Parsatech0/call-bridge/releases/latest/download/CallBridge-line-debug.apk) |
+| `CallBridge-receiver-unsigned.ipa` | آیفون (گیرنده) | IPA **بدون امضا** (ساخت Release برای دستگاه واقعی iOS). [دانلود مستقیم](https://github.com/Parsatech0/call-bridge/releases/latest/download/CallBridge-receiver-unsigned.ipa) |
 
 > **مهم دربارهٔ IPA:** اپل اجازهٔ نصب اپ بدون امضای معتبر را روی آیفون نمی‌دهد؛ این IPA به‌تنهایی و بدون مرحلهٔ امضا نصب نمی‌شود. باید آن را با Apple ID یا گواهی توسعهٔ خودتان **re-sign** کنید:
 >
@@ -35,7 +35,7 @@ cd ios && xcodegen generate
 xcodebuild -project CallBridgeReceiver.xcodeproj -scheme CallBridgeReceiver \
   -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
   -archivePath "$PWD/build/CallBridgeReceiver.xcarchive" \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGN_REQUIRED=NO archive
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
 mkdir -p build/ipa/Payload && cp -R build/CallBridgeReceiver.xcarchive/Products/Applications/CallBridgeReceiver.app build/ipa/Payload/
 (cd build/ipa && zip -qry ../CallBridge-receiver-unsigned.ipa Payload)
 ```

@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 private let cbBg = Color(red: 0.043, green: 0.071, blue: 0.125)
