@@ -1,0 +1,40 @@
+# Dependencies / build output
+node_modules/
+server/node_modules/
+
+# Kotlin / Android
+.kotlin/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+*.apk
+*.aab
+*.iml
+
+# XcodeGen generates these from ios/project.yml
+ios/*.xcodeproj/
+ios/build/
+ios/DerivedData/
+ios/*.xcworkspace/
+**/xcuserdata/
+**/*.xcuserstate
+*.ipa
+*.dSYM.zip
+
+# Local config / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.mobileprovision
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
